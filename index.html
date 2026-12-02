@@ -577,7 +577,7 @@
             <div class="chip-list" id="listInCats"></div>
         </div>
         <div class="modal-section">
-            <label>Categorías de Egreso ("Inversión" usa exclusivo el bolsillo flexible)</label>
+            <label id="lblConfigOutCats">CATEGORÍAS DE EGRESOS ("INVERSIÓN" Y "EMERGENCIA" USAN EXCLUSIVAMENTE EL BOLSILLO FLEXIBLE 9%)</label>
             <div class="add-row">
                 <input type="text" id="newOutCat" class="modal-input" placeholder="Nueva categoría de egreso...">
                 <button type="button" class="btn-mini" onclick="addCat('out')">+ Agregar</button>
@@ -966,12 +966,21 @@
 
     let tempConfig = null;
     function openConfigModal() {
-        tempConfig = JSON.parse(JSON.stringify(state.config));
-        document.getElementById('inFlexPct').value = tempConfig.flexPct;
-        selectTempTheme(tempConfig.theme || 'amber');
-        renderConfigChips();
-        document.getElementById('configModal').classList.add('open');
-    }
+    tempConfig = JSON.parse(JSON.stringify(state.config));
+    document.getElementById('inThemeSelect').value = state.theme;
+    const pctInput = document.getElementById('inFlexPct');
+    pctInput.value = tempConfig.flexPct;
+    const updateLabel = () => {
+        const p = pctInput.value !== '' ? pctInput.value : tempConfig.flexPct;
+        document.getElementById('lblConfigOutCats').textContent = `CATEGORÍAS DE EGRESOS ("INVERSIÓN" Y "EMERGENCIA" USAN EXCLUSIVAMENTE EL BOLSILLO FLEXIBLE ${p}%)`;
+    };
+    updateLabel();
+    pctInput.oninput = updateLabel;
+    renderConfigChips();
+    document.getElementById('configModal').classList.add('open');
+}
+
+
     function selectTempTheme(t) {
         tempConfig.theme = t;
         document.querySelectorAll('.theme-opt').forEach(el => {
