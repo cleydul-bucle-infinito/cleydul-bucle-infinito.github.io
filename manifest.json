@@ -1,0 +1,19 @@
+{
+  "name": "Bucle Infinito - Control Financiero",
+  "short_name": "Bucle Infinito",
+  "description": "Sistema de control financiero personal y flujo de bolsillos.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0A192F",
+  "theme_color": "#0A192F",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "192x192 512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
