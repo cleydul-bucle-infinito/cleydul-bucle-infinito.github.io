@@ -1040,30 +1040,50 @@ function renderAnnual() {
     state.movimientos.forEach(m => { const y = parseInt(normalizeDate(m.fecha).slice(0, 4), 10); if (!isNaN(y)) years.add(y); });
     if (!sel.options.length) [...years].sort((a, b) => b - a).forEach(y => sel.add(new Option(`AÑO ${y}`, String(y))));
     const year = sel.value || String(cy);
-    const mIn = Array(12).fill(0), mOut = Array(12).fill(0), mB1 = Array(12).fill(0), mB9 = Array(12).fill(0), cIn = {}, cOut = {};
+    const mIn = Array(12).fill(0), mOut = Array(12).fill(0), mB1 = Array(12).fill(0), cIn = {}, cOut = {};
     state.config.inCats.forEach(c => cIn[c] = Array(12).fill(0)); state.config.outCats.forEach(c => cOut[c] = Array(12).fill(0));
     state.movimientos.forEach(m => {
         const d = normalizeDate(m.fecha); if (!d.startsWith(year)) return;
         const i = parseInt(d.slice(5, 7), 10) - 1; if (i < 0 || i > 11) return;
         const p1 = Number(m.p1) || 0, p9 = Number(m.p9) || 0, neto = Number(m.neto) || 0;
-        if (m.tipo === 'INGRESO') { const b = p1 + p9 + neto; mIn[i] += b; mB1[i] += p1; mB9[i] += p9; (cIn[m.categoria] = cIn[m.categoria] || Array(12).fill(0))[i] += b; }
+        if (m.tipo === 'INGRESO') { const b = p1 + p9 + neto; mIn[i] += b; mB1[i] += p1; (cIn[m.categoria] = cIn[m.categoria] || Array(12).fill(0))[i] += b; }
         else { mOut[i] += neto; (cOut[m.categoria] = cOut[m.categoria] || Array(12).fill(0))[i] += neto; }
     });
     const months = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'], maxB = Math.max(1, ...mIn, ...mOut);
-    let svg = `<svg viewBox="0 0 960 190" style="width:100%;min-width:650px;height:190px;">`, acc = 0, pts = [];
+    const shortVal = (v) => v >= 1000000 ? `${(v/1000000).toFixed(1).replace('.0','')}M` : v >= 1000 ? `${Math.round(v/1000)}k` : (v > 0 ? String(v) : '');
+    const totB1 = Math.max(1, mB1.reduce((a, b) => a + b, 0));
+    let svg = `<div style="display:flex;gap:16px;font-size:11px;font-weight:800;margin-bottom:8px;color:#E2E8F0;"><span><i style="display:inline-block;width:10px;height:10px;background:#22C55E;border-radius:2px;margin-right:5px;"></i>Ingresos</span><span><i style="display:inline-block;width:10px;height:10px;background:#EF4444;border-radius:2px;margin-right:5px;"></i>Egresos</span><span><i style="display:inline-block;width:10px;height:10px;background:#FBBF24;border-radius:2px;margin-right:5px;"></i>Bóveda 1% Acumulada ($${fmt(mB1.reduce((a,b)=>a+b,0))})</span></div>`;
+    svg += `<svg viewBox="0 0 960 215" style="width:100%;min-width:680px;height:215px;">`, acc = 0, pts = [];
+    svg += `<line x1="10" y1="182" x2="950" y2="182" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>`;
     for (let i = 0; i < 12; i++) {
-        const x = 10 + i * 78, h1 = (mIn[i] / maxB) * 145, h2 = (mOut[i] / maxB) * 145; acc += mB1[i];
-        pts.push(`${x + 30},${160 - Math.min(145, (acc / maxB) * 145)}`);
-        svg += `<rect x="${x + 8}" y="${160 - h1}" width="20" height="${Math.max(2, h1)}" rx="3" fill="#22C55E"/><rect x="${x + 32}" y="${160 - h2}" width="20" height="${Math.max(2, h2)}" rx="3" fill="#EF4444"/><text x="${x + 30}" y="180" fill="#CBD5E1" font-size="11" font-weight="800" text-anchor="middle">${months[i]}</text>`;
+        const x = 14 + i * 78, h1 = (mIn[i] / maxB) * 145, h2 = (mOut[i] / maxB) * 145; acc += mB1[i];
+        const yLine = 180 - (acc / totB1) * 125;
+        pts.push(`${x + 30},${yLine}`);
+        if (mIn[i] > 0) {
+            svg += `<rect x="${x + 8}" y="${182 - h1}" width="20" height="${h1}" rx="3" fill="#22C55E"/>`;
+            svg += `<text x="${x + 18}" y="${177 - h1}" fill="#86EFAC" font-size="9.5" font-weight="800" text-anchor="middle">${shortVal(mIn[i])}</text>`;
+        }
+        if (mOut[i] > 0) {
+            svg += `<rect x="${x + 32}" y="${182 - h2}" width="20" height="${h2}" rx="3" fill="#EF4444"/>`;
+            svg += `<text x="${x + 42}" y="${177 - h2}" fill="#FCA5A5" font-size="9.5" font-weight="800" text-anchor="middle">${shortVal(mOut[i])}</text>`;
+        }
+        svg += `<text x="${x + 30}" y="202" fill="#CBD5E1" font-size="11" font-weight="800" text-anchor="middle">${months[i]}</text>`;
     }
-    svg += `<polyline fill="none" stroke="#FBBF24" stroke-width="2.5" points="${pts.join(' ')}"/></svg>`;
+    svg += `<polyline fill="none" stroke="#FBBF24" stroke-width="2.5" points="${pts.join(' ')}"/>`;
+    pts.forEach(p => { const [cx, cy2] = p.split(','); svg += `<circle cx="${cx}" cy="${cy2}" r="3.5" fill="#FBBF24"/>`; });
+    svg += `</svg>`;
     document.getElementById('annualChartBox').innerHTML = svg;
-    const row = (l, a, cl = '') => `<tr class="${cl}"><td>${l}</td>${a.map(v => `<td>${fmt(v)}</td>`).join('')}<td><strong>${fmt(a.reduce((x, y) => x + y, 0))}</strong></td></tr>`;
+    const row = (l, a, cl = '', bg = '') => `<tr class="${cl}" style="${bg}"><td>${l}</td>${a.map(v => `<td>${fmt(v)}</td>`).join('')}<td><strong>${fmt(a.reduce((x, y) => x + y, 0))}</strong></td></tr>`;
     let html = `<tr class="sec-row"><td colspan="14">INGRESOS</td></tr>`;
-    Object.keys(cIn).forEach(k => html += row(k, cIn[k])); html += row('TOTAL INGRESOS', mIn, 'tag-in');
-    html += `<tr class="sec-row"><td colspan="14">RESERVAS DEL BUCLE (1% Y ${state.config.flexPct}%)</td></tr>` + row('Bóveda 1% (Vitalicio)', mB1) + row(`Bolsillo ${state.config.flexPct}% (Emergencia / Inversión)`, mB9);
+    Object.keys(cIn).forEach(k => html += row(k, cIn[k]));
+    html += row('TOTAL INGRESOS', mIn, 'tag-in', 'background:rgba(22,163,74,0.08);');
+    html += `<tr class="sec-row"><td colspan="14">BÓVEDA 1% VITALICIO</td></tr>` + row('Bóveda 1% (Intocable)', mB1, '', 'background:rgba(245,158,11,0.08);');
     html += `<tr class="sec-row"><td colspan="14">EGRESOS</td></tr>`;
-    Object.keys(cOut).forEach(k => html += row(k, cOut[k])); html += row('TOTAL EGRESOS', mOut, 'tag-out');
+    Object.keys(cOut).forEach(k => html += row(k, cOut[k]));
+    html += row('TOTAL EGRESOS', mOut, 'tag-out', 'background:rgba(220,38,38,0.08);');
+    const netArr = mIn.map((v, i) => v - mOut[i]), netTot = netArr.reduce((x, y) => x + y, 0);
+    html += `<tr class="sec-row"><td colspan="14">BALANCE NETO DEL AÑO (INGRESOS - EGRESOS)</td></tr>`;
+    html += `<tr style="background:rgba(148,163,184,0.12);"><td><strong>FLUJO NETO MENSUAL</strong></td>${netArr.map(v => `<td class="${v >= 0 ? 'tag-in' : 'tag-out'}">${v > 0 ? '+' : ''}${fmt(v)}</td>`).join('')}<td class="${netTot >= 0 ? 'tag-in' : 'tag-out'}"><strong>${netTot > 0 ? '+' : ''}${fmt(netTot)}</strong></td></tr>`;
     document.getElementById('annualMatrixBody').innerHTML = html;
 }
 
