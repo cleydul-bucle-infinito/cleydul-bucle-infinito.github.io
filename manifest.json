@@ -1,7 +1,7 @@
 {
-  "name": "Bucle Infinito - Control Financiero",
-  "short_name": "Bucle Infinito",
-  "description": "Sistema de control financiero personal y flujo de bolsillos.",
+  "name": "Cleydul While - Control Financiero",
+  "short_name": "Cleydul While",
+  "description": "Sistema de control financiero personal y flujo de bolsillos en memoria de Cleyder Dulcey.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
