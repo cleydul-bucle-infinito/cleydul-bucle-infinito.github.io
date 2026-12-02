@@ -1040,15 +1040,34 @@ function renderAnnual() {
     state.movimientos.forEach(m => { const y = parseInt(normalizeDate(m.fecha).slice(0, 4), 10); if (!isNaN(y)) years.add(y); });
     if (!sel.options.length) [...years].sort((a, b) => b - a).forEach(y => sel.add(new Option(`AÑO ${y}`, String(y))));
     const year = sel.value || String(cy);
-    const mIn = Array(12).fill(0), mOut = Array(12).fill(0), mB1 = Array(12).fill(0), cIn = {}, cOut = {};
+    const mIn = Array(12).fill(0), mOut = Array(12).fill(0), mB1 = Array(12).fill(0), mB9Net = Array(12).fill(0), cIn = {}, cOut = {};
     state.config.inCats.forEach(c => cIn[c] = Array(12).fill(0)); state.config.outCats.forEach(c => cOut[c] = Array(12).fill(0));
+    let saldoPrevio9 = 0;
+
     state.movimientos.forEach(m => {
-        const d = normalizeDate(m.fecha); if (!d.startsWith(year)) return;
-        const i = parseInt(d.slice(5, 7), 10) - 1; if (i < 0 || i > 11) return;
+        const d = normalizeDate(m.fecha);
         const p1 = Number(m.p1) || 0, p9 = Number(m.p9) || 0, neto = Number(m.neto) || 0;
-        if (m.tipo === 'INGRESO') { const b = p1 + p9 + neto; mIn[i] += b; mB1[i] += p1; (cIn[m.categoria] = cIn[m.categoria] || Array(12).fill(0))[i] += b; }
-        else { mOut[i] += neto; (cOut[m.categoria] = cOut[m.categoria] || Array(12).fill(0))[i] += neto; }
+        if (d < `${year}-01-01`) {
+            if (m.tipo === 'INGRESO') saldoPrevio9 += p9;
+            else if (String(m.bolsillo).includes('Bolsillo')) saldoPrevio9 -= neto;
+            return;
+        }
+        if (!d.startsWith(year)) return;
+        const i = parseInt(d.slice(5, 7), 10) - 1; if (i < 0 || i > 11) return;
+        if (m.tipo === 'INGRESO') {
+            const b = p1 + p9 + neto; mIn[i] += b; mB1[i] += p1; mB9Net[i] += p9;
+            (cIn[m.categoria] = cIn[m.categoria] || Array(12).fill(0))[i] += b;
+        } else {
+            mOut[i] += neto;
+            if (String(m.bolsillo).includes('Bolsillo')) mB9Net[i] -= neto;
+            (cOut[m.categoria] = cOut[m.categoria] || Array(12).fill(0))[i] += neto;
+        }
     });
+
+    const mB9Saldo = [];
+    let acc9 = saldoPrevio9;
+    for (let i = 0; i < 12; i++) { acc9 += mB9Net[i]; mB9Saldo.push(acc9); }
+
     const months = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'], maxB = Math.max(1, ...mIn, ...mOut);
     const shortVal = (v) => v >= 1000000 ? `${(v/1000000).toFixed(1).replace('.0','')}M` : v >= 1000 ? `${Math.round(v/1000)}k` : (v > 0 ? String(v) : '');
     const totB1 = Math.max(1, mB1.reduce((a, b) => a + b, 0));
@@ -1057,27 +1076,26 @@ function renderAnnual() {
     svg += `<line x1="10" y1="182" x2="950" y2="182" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>`;
     for (let i = 0; i < 12; i++) {
         const x = 14 + i * 78, h1 = (mIn[i] / maxB) * 145, h2 = (mOut[i] / maxB) * 145; acc += mB1[i];
-        const yLine = 180 - (acc / totB1) * 125;
-        pts.push(`${x + 30},${yLine}`);
-        if (mIn[i] > 0) {
-            svg += `<rect x="${x + 8}" y="${182 - h1}" width="20" height="${h1}" rx="3" fill="#22C55E"/>`;
-            svg += `<text x="${x + 18}" y="${177 - h1}" fill="#86EFAC" font-size="9.5" font-weight="800" text-anchor="middle">${shortVal(mIn[i])}</text>`;
-        }
-        if (mOut[i] > 0) {
-            svg += `<rect x="${x + 32}" y="${182 - h2}" width="20" height="${h2}" rx="3" fill="#EF4444"/>`;
-            svg += `<text x="${x + 42}" y="${177 - h2}" fill="#FCA5A5" font-size="9.5" font-weight="800" text-anchor="middle">${shortVal(mOut[i])}</text>`;
-        }
+        pts.push(`${x + 30},${180 - (acc / totB1) * 125}`);
+        if (mIn[i] > 0) svg += `<rect x="${x + 8}" y="${182 - h1}" width="20" height="${h1}" rx="3" fill="#22C55E"/><text x="${x + 18}" y="${177 - h1}" fill="#86EFAC" font-size="9.5" font-weight="800" text-anchor="middle">${shortVal(mIn[i])}</text>`;
+        if (mOut[i] > 0) svg += `<rect x="${x + 32}" y="${182 - h2}" width="20" height="${h2}" rx="3" fill="#EF4444"/><text x="${x + 42}" y="${177 - h2}" fill="#FCA5A5" font-size="9.5" font-weight="800" text-anchor="middle">${shortVal(mOut[i])}</text>`;
         svg += `<text x="${x + 30}" y="202" fill="#CBD5E1" font-size="11" font-weight="800" text-anchor="middle">${months[i]}</text>`;
     }
     svg += `<polyline fill="none" stroke="#FBBF24" stroke-width="2.5" points="${pts.join(' ')}"/>`;
     pts.forEach(p => { const [cx, cy2] = p.split(','); svg += `<circle cx="${cx}" cy="${cy2}" r="3.5" fill="#FBBF24"/>`; });
     svg += `</svg>`;
     document.getElementById('annualChartBox').innerHTML = svg;
-    const row = (l, a, cl = '', bg = '') => `<tr class="${cl}" style="${bg}"><td>${l}</td>${a.map(v => `<td>${fmt(v)}</td>`).join('')}<td><strong>${fmt(a.reduce((x, y) => x + y, 0))}</strong></td></tr>`;
+
+    const row = (l, a, cl = '', bg = '', customTot = null) => {
+        const tot = customTot !== null ? customTot : a.reduce((x, y) => x + y, 0);
+        return `<tr class="${cl}" style="${bg}"><td>${l}</td>${a.map(v => `<td>${fmt(v)}</td>`).join('')}<td><strong>${fmt(tot)}</strong></td></tr>`;
+    };
     let html = `<tr class="sec-row"><td colspan="14">INGRESOS</td></tr>`;
     Object.keys(cIn).forEach(k => html += row(k, cIn[k]));
     html += row('TOTAL INGRESOS', mIn, 'tag-in', 'background:rgba(22,163,74,0.08);');
-    html += `<tr class="sec-row"><td colspan="14">BÓVEDA 1% VITALICIO</td></tr>` + row('Bóveda 1% (Intocable)', mB1, '', 'background:rgba(245,158,11,0.08);');
+    html += `<tr class="sec-row"><td colspan="14">RESERVAS DEL BUCLE (1% Y ${state.config.flexPct}%)</td></tr>`;
+    html += row('Bóveda 1% (Vitalicio)', mB1, '', 'background:rgba(245,158,11,0.08);');
+    html += row(`Bolsillo ${state.config.flexPct}% (Saldo Real Acum.)`, mB9Saldo, '', 'background:rgba(37,99,235,0.06);', mB9Saldo[11]);
     html += `<tr class="sec-row"><td colspan="14">EGRESOS</td></tr>`;
     Object.keys(cOut).forEach(k => html += row(k, cOut[k]));
     html += row('TOTAL EGRESOS', mOut, 'tag-out', 'background:rgba(220,38,38,0.08);');
