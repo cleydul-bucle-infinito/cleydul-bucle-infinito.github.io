@@ -967,7 +967,7 @@
     let tempConfig = null;
     function openConfigModal() {
     tempConfig = JSON.parse(JSON.stringify(state.config));
-    document.getElementById('inThemeSelect').value = state.theme;
+    selectTempTheme(state.theme);
     const pctInput = document.getElementById('inFlexPct');
     pctInput.value = tempConfig.flexPct;
     const updateLabel = () => {
@@ -987,6 +987,7 @@
             el.classList.toggle('active', el.getAttribute('data-t') === t);
         });
     }
+
     function renderConfigChips() {
         const renderList = (elId, arr, type) => {
             const el = document.getElementById(elId);
