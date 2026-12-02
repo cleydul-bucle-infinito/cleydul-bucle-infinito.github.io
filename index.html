@@ -1040,13 +1040,13 @@ function renderAnnual() {
     state.movimientos.forEach(m => { const y = parseInt(normalizeDate(m.fecha).slice(0, 4), 10); if (!isNaN(y)) years.add(y); });
     if (!sel.options.length) [...years].sort((a, b) => b - a).forEach(y => sel.add(new Option(`AÑO ${y}`, String(y))));
     const year = sel.value || String(cy);
-    const mIn = Array(12).fill(0), mOut = Array(12).fill(0), mB1 = Array(12).fill(0), cIn = {}, cOut = {};
+    const mIn = Array(12).fill(0), mOut = Array(12).fill(0), mB1 = Array(12).fill(0), mB9 = Array(12).fill(0), cIn = {}, cOut = {};
     state.config.inCats.forEach(c => cIn[c] = Array(12).fill(0)); state.config.outCats.forEach(c => cOut[c] = Array(12).fill(0));
     state.movimientos.forEach(m => {
         const d = normalizeDate(m.fecha); if (!d.startsWith(year)) return;
         const i = parseInt(d.slice(5, 7), 10) - 1; if (i < 0 || i > 11) return;
         const p1 = Number(m.p1) || 0, p9 = Number(m.p9) || 0, neto = Number(m.neto) || 0;
-        if (m.tipo === 'INGRESO') { const b = p1 + p9 + neto; mIn[i] += b; mB1[i] += p1; (cIn[m.categoria] = cIn[m.categoria] || Array(12).fill(0))[i] += b; }
+        if (m.tipo === 'INGRESO') { const b = p1 + p9 + neto; mIn[i] += b; mB1[i] += p1; mB9[i] += p9; (cIn[m.categoria] = cIn[m.categoria] || Array(12).fill(0))[i] += b; }
         else { mOut[i] += neto; (cOut[m.categoria] = cOut[m.categoria] || Array(12).fill(0))[i] += neto; }
     });
     const months = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'], maxB = Math.max(1, ...mIn, ...mOut);
@@ -1061,7 +1061,7 @@ function renderAnnual() {
     const row = (l, a, cl = '') => `<tr class="${cl}"><td>${l}</td>${a.map(v => `<td>${fmt(v)}</td>`).join('')}<td><strong>${fmt(a.reduce((x, y) => x + y, 0))}</strong></td></tr>`;
     let html = `<tr class="sec-row"><td colspan="14">INGRESOS</td></tr>`;
     Object.keys(cIn).forEach(k => html += row(k, cIn[k])); html += row('TOTAL INGRESOS', mIn, 'tag-in');
-    html += `<tr class="sec-row"><td colspan="14">BÓVEDA 1% VITALICIO</td></tr>` + row('Bóveda 1%', mB1);
+    html += `<tr class="sec-row"><td colspan="14">RESERVAS DEL BUCLE (1% Y ${state.config.flexPct}%)</td></tr>` + row('Bóveda 1% (Vitalicio)', mB1) + row(`Bolsillo ${state.config.flexPct}% (Emergencia / Inversión)`, mB9);
     html += `<tr class="sec-row"><td colspan="14">EGRESOS</td></tr>`;
     Object.keys(cOut).forEach(k => html += row(k, cOut[k])); html += row('TOTAL EGRESOS', mOut, 'tag-out');
     document.getElementById('annualMatrixBody').innerHTML = html;
