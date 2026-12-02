@@ -721,23 +721,19 @@
     }
 
     function updateBolsilloOptions() {
-        const bSel = document.getElementById('fBolsillo');
-        const flex = Number(state.config.flexPct);
-        const netoPct = 99 - flex;
-        bSel.innerHTML = '';
-
-        if (state.mode === 'INGRESO') {
-            bSel.add(new Option(`Efectivo Disponible (${netoPct}%) + 1% + ${flex}%`, `Efectivo Disponible (${netoPct}%)`));
+    const bSel = document.getElementById('fBolsillo'), flex = Number(state.config.flexPct), netoPct = 99 - flex;
+    bSel.innerHTML = '';
+    if (state.mode === 'INGRESO') {
+        bSel.add(new Option(`Efectivo Disponible (${netoPct}%) + 1% + ${flex}%`, `Efectivo Disponible (${netoPct}%)`));
+    } else {
+        const cat = document.getElementById('fCategoria').value.toLowerCase();
+        if (cat.includes('inversi') || cat.includes('emergencia')) {
+            bSel.add(new Option(`Bolsillo ${flex}% (Emergencia / Inversión)`, `Bolsillo ${flex}%`));
         } else {
-            const cat = document.getElementById('fCategoria').value;
-            if (cat.toLowerCase().includes('inversi')) {
-                bSel.add(new Option(`Bolsillo ${flex}% (Exclusivo Inversión)`, `Bolsillo ${flex}%`));
-            } else {
-                bSel.add(new Option('Efectivo Disponible', 'Efectivo Disponible'));
-                bSel.add(new Option(`Bolsillo ${flex}% (Emergencia, Colchón e Inversión)`, `Bolsillo ${flex}%`));
-            }
+            bSel.add(new Option('Efectivo Disponible', 'Efectivo Disponible'));
         }
     }
+}
 
     function setFilter(f, el) {
         state.filter = f;
