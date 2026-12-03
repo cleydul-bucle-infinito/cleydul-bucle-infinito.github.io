@@ -645,9 +645,9 @@
         document.getElementById('themeNameBadge').textContent = tObj.name;
     }
 
- function cycleTheme() {
+function cycleTheme() {
     const lista = ['amber', 'dark', 'emerald', 'sapphire'];
-    const actual = state.config.theme || state.theme || 'amber';
+    const actual = document.body.getAttribute('data-theme') || 'amber';
     const next = lista[(lista.indexOf(actual) + 1) % lista.length];
     state.config.theme = next;
     state.theme = next;
@@ -929,7 +929,7 @@
 
    async function syncFromCloud() {
     try {
-        const res = await fetch(`${state.sheetsUrl}?action=read`);
+        const res = await fetch(`${state.sheetsUrl}?action=read&_t=${Date.now()}`, { cache: 'no-store' });
         const data = await res.json();
         if (data.status === 'ok') {
             if (Array.isArray(data.movimientos)) {
@@ -945,6 +945,7 @@
                 const cloudTheme = data.cloudSettings.theme || (data.cloudSettings.config && data.cloudSettings.config.theme);
                 if (cloudTheme) {
                     state.config.theme = cloudTheme;
+                    state.theme = cloudTheme;
                     applyTheme(cloudTheme);
                 }
             }
@@ -955,6 +956,9 @@
         }
     } catch (err) {}
 }
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state.sheetsUrl) syncFromCloud();
+});
 
 
 
