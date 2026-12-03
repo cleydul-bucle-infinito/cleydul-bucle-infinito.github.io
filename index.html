@@ -1044,11 +1044,15 @@ function toggleAnnualView() {
 function renderAnnual() {
     const sel = document.getElementById('annualYearSelect'), cy = new Date().getFullYear(), years = new Set([cy]);
     state.movimientos.forEach(m => { const y = parseInt(normalizeDate(m.fecha).slice(0, 4), 10); if (!isNaN(y)) years.add(y); });
-    if (!sel.options.length) [...years].sort((a, b) => b - a).forEach(y => sel.add(new Option(`AÑO ${y}`, String(y))));
+        const prevYear = sel.value || String(cy);
+    sel.innerHTML = '';
+    [...years].sort((a, b) => b - a).forEach(y => sel.add(new Option(`AÑO ${y}`, String(y))));
+    sel.value = years.has(Number(prevYear)) ? prevYear : String(cy);
     const year = sel.value || String(cy);
     const mIn = Array(12).fill(0), mOut = Array(12).fill(0), mB1 = Array(12).fill(0), mB9Net = Array(12).fill(0), cIn = {}, cOut = {};
     state.config.inCats.forEach(c => cIn[c] = Array(12).fill(0)); state.config.outCats.forEach(c => cOut[c] = Array(12).fill(0));
     let saldoPrevio9 = 0;
+
 
     state.movimientos.forEach(m => {
         const d = normalizeDate(m.fecha);
