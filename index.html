@@ -375,8 +375,8 @@
                 <span id="syncLabel">Conectar Google Sheets</span>
             </button>
             <button class="profile-pill" onclick="openProfileModal()">
-                <span id="userNameDisplay">Edwin Alexander</span>
-                <div class="avatar" id="userAvatarDisplay">EA</div>
+                <span id="userNameDisplay">Mi Perfil</span>
+                <div class="avatar" id="userAvatarDisplay">CW</div>
             </button>
         </div>
     </header>
@@ -615,7 +615,7 @@
     let state = {
         movimientos: JSON.parse(localStorage.getItem('bi_movimientos') || '[]'),
         config: { ...DEFAULT_CONFIG, ...JSON.parse(localStorage.getItem('bi_config') || '{}') },
-        profile: JSON.parse(localStorage.getItem('bi_profile') || '{"name":"Edwin Alexander","avatar":"EA"}'),
+        profile: JSON.parse(localStorage.getItem('bi_profile') || '{"name":"Mi Perfil","avatar":"CW"}'),
         sheetsUrl: localStorage.getItem('bi_sheets_url') || '',
         mode: 'EGRESO',
         filter: 'ALL',
@@ -923,17 +923,40 @@
         localStorage.setItem('bi_config', JSON.stringify(state.config));
     }
 
-    async function syncFromCloud() {
-        try {
-            const res = await fetch(`${state.sheetsUrl}?action=read`);
-            const data = await res.json();
-            if (data.status === 'ok' && Array.isArray(data.movimientos)) {
+
+   async function syncFromCloud() {
+    try {
+        const res = await fetch(`${state.sheetsUrl}?action=read`);
+        const data = await res.json();
+        if (data.status === 'ok') {
+            if (Array.isArray(data.movimientos)) {
                 state.movimientos = data.movimientos.map(m => ({ ...m, fecha: normalizeDate(m.fecha) }));
-                saveLocal();
-                render();
             }
-        } catch (err) {}
-    }
+            if (data.cloudSettings) {
+                if (data.cloudSettings.config) state.config = data.cloudSettings.config;
+                if (data.cloudSettings.profile) {
+                    state.profile = data.cloudSettings.profile;
+                    localStorage.setItem('bi_profile', JSON.stringify(state.profile));
+                    applyProfileUI();
+                }
+                if (data.cloudSettings.theme) applyTheme(data.cloudSettings.theme);
+            }
+            saveLocal();
+            setMode(state.mode);
+            render();
+            if (annualMode) renderAnnual();
+        }
+    } catch (err) {}
+}
+
+function pushSettingsToCloud() {
+    if (!state.sheetsUrl) return;
+    const payload = JSON.stringify({ config: state.config, profile: state.profile, theme: state.theme });
+    fetch(`${state.sheetsUrl}?action=saveConfig&data=${encodeURIComponent(payload)}`).catch(() => {});
+}
+
+
+
 
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
     function openProfileModal() {
@@ -950,6 +973,7 @@
         state.profile.avatar = document.getElementById('inUserAvatar').value.trim().toUpperCase() || 'CW';
         localStorage.setItem('bi_profile', JSON.stringify(state.profile));
         applyProfileUI();
+        pushSettingsToCloud();
         closeModal('profileModal');
     }
     function openSheetsModal() {
@@ -965,7 +989,8 @@
     }
 
     let tempConfig = null;
-    function openConfigModal() {
+    async function openConfigModal() {
+    if (state.sheetsUrl) await syncFromCloud();
     tempConfig = JSON.parse(JSON.stringify(state.config));
     selectTempTheme(state.theme);
     const pctInput = document.getElementById('inFlexPct');
@@ -1021,6 +1046,7 @@
         applyTheme(state.config.theme);
         setMode(state.mode);
         render();
+        pushSettingsToCloud();
         closeModal('configModal');
     }
 
