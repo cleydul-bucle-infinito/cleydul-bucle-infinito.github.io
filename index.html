@@ -646,7 +646,7 @@
     }
 
 function cycleTheme() {
-    const lista = ['amber', 'dark', 'emerald', 'sapphire'];
+    const lista = ['amber', 'dark', 'emerald', 'blue'];
     const actual = document.body.getAttribute('data-theme') || 'amber';
     const next = lista[(lista.indexOf(actual) + 1) % lista.length];
     state.config.theme = next;
