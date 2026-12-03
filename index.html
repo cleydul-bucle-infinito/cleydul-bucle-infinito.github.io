@@ -645,9 +645,12 @@
         document.getElementById('themeNameBadge').textContent = tObj.name;
     }
 
-    function cycleTheme() {
-    const next = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length];
+ function cycleTheme() {
+    const lista = ['amber', 'dark', 'emerald', 'sapphire'];
+    const actual = state.config.theme || state.theme || 'amber';
+    const next = lista[(lista.indexOf(actual) + 1) % lista.length];
     state.config.theme = next;
+    state.theme = next;
     applyTheme(next);
     saveLocal();
     pushSettingsToCloud();
