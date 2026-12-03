@@ -646,12 +646,12 @@
     }
 
     function cycleTheme() {
-        const idx = THEMES.findIndex(t => t.id === state.config.theme);
-        const next = THEMES[(idx + 1) % THEMES.length].id;
-        state.config.theme = next;
-        saveLocal();
-        applyTheme(next);
-    }
+    const next = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length];
+    state.config.theme = next;
+    applyTheme(next);
+    saveLocal();
+    pushSettingsToCloud();
+}
 
     function init() {
         const now = new Date();
@@ -939,7 +939,11 @@
                     localStorage.setItem('bi_profile', JSON.stringify(state.profile));
                     applyProfileUI();
                 }
-                if (data.cloudSettings.theme) applyTheme(data.cloudSettings.theme);
+                const cloudTheme = data.cloudSettings.theme || (data.cloudSettings.config && data.cloudSettings.config.theme);
+                if (cloudTheme) {
+                    state.config.theme = cloudTheme;
+                    applyTheme(cloudTheme);
+                }
             }
             saveLocal();
             setMode(state.mode);
@@ -948,6 +952,10 @@
         }
     } catch (err) {}
 }
+
+
+
+
 
 function pushSettingsToCloud() {
     if (!state.sheetsUrl) return;
@@ -989,9 +997,9 @@ function pushSettingsToCloud() {
     }
 
     let tempConfig = null;
-    async function openConfigModal() {
-    if (state.sheetsUrl) await syncFromCloud();
+    function openConfigModal() {
     tempConfig = JSON.parse(JSON.stringify(state.config));
+    tempConfig.theme = state.theme;
     selectTempTheme(state.theme);
     const pctInput = document.getElementById('inFlexPct');
     pctInput.value = tempConfig.flexPct;
@@ -1004,7 +1012,6 @@ function pushSettingsToCloud() {
     renderConfigChips();
     document.getElementById('configModal').classList.add('open');
 }
-
 
     function selectTempTheme(t) {
         tempConfig.theme = t;
